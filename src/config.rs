@@ -1,10 +1,13 @@
 use std::ptr::null_mut;
 use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+use windows_sys::Win32::Storage::Packaging::Appx::GetCurrentPackageFullName;
 use windows_sys::Win32::System::LibraryLoader::GetModuleFileNameW;
 use windows_sys::Win32::System::Registry::{
     RegCloseKey, RegCreateKeyW, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW,
     RegSetValueExW, HKEY, HKEY_CURRENT_USER, KEY_READ, KEY_WRITE, REG_DWORD, REG_SZ,
 };
+use windows_sys::Win32::UI::Shell::ShellExecuteW;
+use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
 const SUBKEY_SETTINGS: &str = "Software\\FocusDim";
 const SUBKEY_RUN: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
@@ -149,7 +152,32 @@ fn adjust_accent_contrast((r, g, b): (u8, u8, u8), dark_mode: bool) -> (u8, u8, 
     }
 }
 
+pub fn is_packaged_msix() -> bool {
+    unsafe {
+        let mut len: u32 = 0;
+        // ERROR_INSUFFICIENT_BUFFER (122) means a package identity exists;
+        // APPMODEL_ERROR_NO_PACKAGE (15700) means portable / unpackaged EXE.
+        GetCurrentPackageFullName(&mut len, null_mut()) == 122
+    }
+}
+
+pub fn open_startup_settings() {
+    unsafe {
+        ShellExecuteW(
+            null_mut(),
+            to_wide("open").as_ptr(),
+            to_wide("ms-settings:startupapps").as_ptr(),
+            null_mut(),
+            null_mut(),
+            SW_SHOWNORMAL,
+        );
+    }
+}
+
 pub fn is_autostart_enabled() -> bool {
+    if is_packaged_msix() {
+        return false;
+    }
     let subkey = to_wide(SUBKEY_RUN);
     let name = to_wide(APP_NAME);
     let mut hkey: HKEY = null_mut();
@@ -178,6 +206,10 @@ pub fn is_autostart_enabled() -> bool {
 }
 
 pub fn set_autostart(enable: bool) {
+    if is_packaged_msix() {
+        open_startup_settings();
+        return;
+    }
     let subkey = to_wide(SUBKEY_RUN);
     let name = to_wide(APP_NAME);
     let mut hkey: HKEY = null_mut();

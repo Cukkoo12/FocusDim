@@ -30,7 +30,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WM_PAINT, WM_SETCURSOR, WNDCLASSEXW, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 
-use crate::config::{is_windows_dark_mode, to_wide, windows_accent_rgb};
+use crate::config::{is_packaged_msix, is_windows_dark_mode, to_wide, windows_accent_rgb};
 
 const WM_MOUSELEAVE: u32 = 0x02A3;
 const FLYOUT_W_DIP: i32 = 320;
@@ -57,6 +57,7 @@ const TXT_ROW_ENABLE: [u16; 28] = to_wide_const(b"Focus Dimming  (Ctrl+Alt+D)");
 const TXT_ROW_MONITORS: [u16; 20] = to_wide_const(b"Other Monitors Only");
 const TXT_ROW_TASKBAR: [u16; 12] = to_wide_const(b"Dim Taskbar");
 const TXT_ROW_AUTOSTART: [u16; 19] = to_wide_const(b"Start with Windows");
+const TXT_ROW_AUTOSTART_MSIX: [u16; 27] = to_wide_const(b"Startup Apps  (Settings)");
 const TXT_PIN_CURRENT: [u16; 25] = to_wide_const(b"Pin Window  (Ctrl+Alt+P)");
 const TXT_UNPIN_CURRENT: [u16; 27] = to_wide_const(b"Unpin Window  (Ctrl+Alt+P)");
 const TXT_NONE_PINNED: [u16; 9] = to_wide_const(b"0 pinned");
@@ -1325,11 +1326,16 @@ unsafe fn paint_flyout(hwnd: HWND) {
         SelectObject(mem_dc, cache.font_body);
         SetTextColor(mem_dc, pal.text_primary.colorref());
         let text_pad = scale(10, dpi);
+        let autostart_label: &[u16] = if is_packaged_msix() {
+            &TXT_ROW_AUTOSTART_MSIX
+        } else {
+            &TXT_ROW_AUTOSTART
+        };
         let labels: [(RECT, &[u16]); 4] = [
             (layout.row_enabled, &TXT_ROW_ENABLE),
             (layout.row_monitors, &TXT_ROW_MONITORS),
             (layout.row_taskbar, &TXT_ROW_TASKBAR),
-            (layout.row_autostart, &TXT_ROW_AUTOSTART),
+            (layout.row_autostart, autostart_label),
         ];
         for (r, label) in labels {
             let mut lr = RECT {
