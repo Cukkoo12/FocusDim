@@ -8,6 +8,8 @@ Built in pure Rust + Win32 (`windows-sys`) as a single ~160 KB standalone execut
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D4.svg)
 ![Language](https://img.shields.io/badge/built%20with-Rust-orange.svg)
 
+![FocusDim Preview](assets/preview.png)
+
 ## Features
 
 - **Shape-aware topmost cutout** — hugs Windows 11 rounded corners (`DWMWA_WINDOW_CORNER_PREFERENCE`), DPI scaling, and custom window regions (`GetWindowRgn`), while staying reliable across normal, UWP, and elevated apps
